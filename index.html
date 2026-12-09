@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مهامي اليومية</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مهامي"><meta name="theme-color" content="#0f5c4d"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Readex+Pro:wght@500;700&display=swap" rel="stylesheet"><style id="css">
+/* VOICE: هادي وعملي، زي دفتر صغير جنب السرير
+   IDEA: دفتر متابعة عادات: كل يوم سطر، وكل مهمة دايرة تتملي
+   PICTURE: حلقة إنجاز اليوم كبيرة، وتحتها المهام كأزرار كبيرة
+   COLOUR+TYPE: أخضر غامق + زعفراني على أبيض دافي؛ Readex Pro للعناوين، Plex Arabic للنص
+   LAYOUT: عمود واحد ٦٨٠px، تبويبات: اليوم / الأسبوع / الشهر */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#111412);--card:light-dark(#fff,#1a1f1c);--ink:light-dark(#18201c,#e9eee9);--mute:light-dark(#66706a,#9aa59e);--line:light-dark(#e4e6df,#2a322d);--g:light-dark(#0f5c4d,#3fb293);--g2:light-dark(#d6ebe4,#1d3a32);--acc:#e0a526}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Readex Pro","IBM Plex Sans Arabic",sans-serif;line-height:1.15;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:680px;margin:0 auto;padding:20px max(4vw,16px) 48px}
+.mute{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head>
+<body><div id="shell">
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.top h1{font-size:30px}
+#status{font-size:13px}
+.tabs{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;margin-bottom:20px}
+.tabs button{flex:1;border:0;background:none;border-radius:10px;min-height:44px;font-weight:500}
+.tabs button[aria-selected=true]{background:var(--g);color:#fff}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.nav h2{font-size:22px;text-align:center;flex:1}
+.nav button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:20px}
+.nav button:disabled{opacity:.3;cursor:default}
+.hero{display:flex;align-items:center;gap:20px;background:var(--g);color:#fff;border-radius:20px;padding:20px;margin-bottom:16px}
+.hero svg{width:120px;height:120px;flex:none}
+.hero b{font:700 34px/1 "Readex Pro",sans-serif;display:block}
+.hero p{margin:6px 0 0;opacity:.9}
+.list{display:grid;gap:10px}
+.item{display:flex;align-items:center;gap:14px;width:100%;text-align:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-height:64px;transition:background .2s}
+.item .dot{width:30px;height:30px;border-radius:50%;border:2.5px solid var(--g);flex:none;display:grid;place-items:center;color:#fff;font-size:17px}
+.item[aria-checked=true]{background:var(--g2);border-color:transparent}
+.item[aria-checked=true] .dot{background:var(--g)}
+.item[aria-checked=true] .nm{text-decoration:line-through;text-decoration-color:var(--g)}
+.item .nm{font-weight:500;display:block}.item small{color:var(--mute);font-size:13px}
+.item .st{margin-inline-start:auto;font-size:13px;color:var(--mute);white-space:nowrap;text-align:end}
+.item .st b{display:block;color:var(--acc);font:700 18px/1 "Readex Pro",sans-serif}
+.empty{padding:24px;text-align:center;border:1.5px dashed var(--line);border-radius:16px;color:var(--mute)}
+</style>
+<div class="wrap">
+ <div class="top"><h1>مهامي اليومية</h1><span id="status" class="mute"></span></div>
+ <div class="tabs" role="tablist">
+  <button role="tab" data-v="today">اليوم</button><button role="tab" data-v="week">الأسبوع</button><button role="tab" data-v="month">الشهر</button>
+ </div>
+ <section id="v-today" hidden>
+  <div class="nav"><button id="dPrev" aria-label="اليوم اللي قبله">›</button><h2 id="dTitle"></h2><button id="dNext" aria-label="اليوم اللي بعده">‹</button></div>
+  <div class="hero"><svg viewBox="0 0 120 120" id="ring"></svg><div><b id="hNum"></b><p id="hTxt"></p></div></div>
+  <div class="list" id="list"></div>
+<style>
+.edit{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 16px}
+.edit summary{min-height:48px;display:flex;align-items:center;font-weight:500;cursor:pointer}
+.erow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.erow span{flex:1}.erow small{color:var(--mute)}
+.del{border:1px solid var(--line);background:none;border-radius:10px;min-height:40px;padding:0 12px;font-size:14px}
+.del.sure{background:#c1121f;color:#fff;border-color:#c1121f}
+form{display:flex;gap:8px;flex-wrap:wrap;padding:12px 0 14px;border-top:1px solid var(--line)}
+form input{flex:2 1 180px}form select{flex:1 1 110px}
+form input,form select{min-height:46px;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg)}
+.btn{min-height:46px;border:0;border-radius:12px;background:var(--g);color:#fff;padding:0 18px;font-weight:700}
+</style>
+  <details class="edit"><summary>تعديل المهام (إضافة أو حذف)</summary><div id="eList"></div>
+   <form id="addF"><input id="aName" placeholder="مثلاً: ورد قرآن، شرب مية، رياضة…" required maxlength="60" aria-label="اسم المهمة">
+   <select id="aWhen" aria-label="الوقت"></select><select id="aFreq" aria-label="بتتكرر إمتى"></select><button class="btn">إضافة</button></form></details>
+  <details class="edit" id="bk"><summary>النسخة الاحتياطية</summary><p class="mute" style="margin:0 0 10px;font-size:14px" id="bkInfo"></p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;padding-bottom:14px"><button class="btn" id="bkSave">حفظ نسخة احتياطية</button><label class="del" style="display:inline-flex;align-items:center;min-height:46px;cursor:pointer">استرجاع نسخة<input type="file" id="bkLoad" accept=".json,application/json" hidden></label></div><p class="mute" style="margin:0 0 14px;font-size:13px" id="bkMsg"></p></details>
+ </section>
+<style>
+.sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.sum div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.sum b{font:700 30px/1.1 "Readex Pro",sans-serif;color:var(--g);display:block}
+.sum span{font-size:13px;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 4px;text-align:center;font-size:13px}
+th{color:var(--mute);font-weight:500}
+td.n{text-align:start;font-size:14px;font-weight:500;min-width:110px}
+td.p{font-weight:700;color:var(--g);white-space:nowrap}
+tr+tr td{border-top:1px solid var(--line)}
+.c{width:24px;height:24px;border-radius:50%;display:inline-block;border:2px solid var(--line);vertical-align:middle}
+.c.on{background:var(--g);border-color:var(--g)}.c.fu{opacity:.3;border-style:dashed}.c.na{border:0}
+th.td{color:var(--acc);font-weight:700}
+</style>
+ <section id="v-week" hidden>
+  <div class="nav"><button id="wPrev" aria-label="الأسبوع اللي قبله">›</button><h2 id="wTitle"></h2><button id="wNext" aria-label="الأسبوع اللي بعده">‹</button></div>
+  <div class="sum" id="wSum"></div>
+  <div class="card"><table id="wTab"></table></div>
+ </section>
+<style>
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:14px}
+.cal .h{font-size:12px;color:var(--mute);text-align:center}
+.cal button{aspect-ratio:1;border:0;border-radius:10px;font-size:14px;background:var(--bg);position:relative;padding:0}
+.cal button.fu{opacity:.35;cursor:default}
+.cal button.td{outline:2px solid var(--acc);outline-offset:-2px}
+.bars{display:grid;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.bar .t{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-bottom:5px}
+.bar .t span:last-child{color:var(--mute);white-space:nowrap}
+.bar .tr{height:10px;border-radius:6px;background:var(--g2);overflow:hidden}
+.bar .tr i{display:block;height:100%;background:var(--g);border-radius:6px}
+.key{display:flex;gap:6px;align-items:center;justify-content:center;font-size:12px;color:var(--mute);margin:-4px 0 14px}
+.key i{width:14px;height:14px;border-radius:4px;display:inline-block}
+</style>
+ <section id="v-month" hidden>
+  <div class="nav"><button id="mPrev" aria-label="الشهر اللي قبله">›</button><h2 id="mTitle"></h2><button id="mNext" aria-label="الشهر اللي بعده">‹</button></div>
+  <div class="sum" id="mSum"></div>
+  <div class="cal" id="cal"></div>
+  <div class="key">ولا حاجة<i style="background:var(--bg);border:1px solid var(--line)"></i><i style="background:color-mix(in srgb,var(--g) 35%,var(--bg))"></i><i style="background:color-mix(in srgb,var(--g) 70%,var(--bg))"></i><i style="background:var(--g)"></i>كله خلص</div>
+  <div class="bars" id="bars"></div>
+  <p class="mute" style="font-size:13px">دوس على أي يوم في التقويم عشان تعدّل علاماته.</p>
+ </section>
+</div>
+</div>
+<script type="application/json" id="st">{"v":1,"ts":1,"habits":[{"id":"b12","name":"حبوب فيتامين B12","when":"الصبح","since":"2026-12-09"},{"id":"am","name":"أذكار الصباح","when":"الصبح","since":"2026-12-09"},{"id":"pm","name":"أذكار المساء","when":"المساء","since":"2026-12-09"}],"log":{"2026-12-09":["b12","am"]}}</script>
+<script id="app">{
+const $=id=>document.getElementById(id);
+const SHELL=$('shell').outerHTML,CSS=$('css').textContent,APP=$('app').textContent,HEADX=document.head.innerHTML.split('<style id="css">')[0];
+let S=JSON.parse($('st').textContent);
+try{const L=JSON.parse(localStorage.getItem('habits-state')||'null');if(L&&L.ts>S.ts)S=L}catch(e){}
+const WHEN=['الصبح','الضهر','العصر','المساء','قبل النوم','أي وقت'];
+const DAYS=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const K=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const P=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const TODAY=K(new Date());
+const ss=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);sessionStorage.setItem(k,v)}catch(e){return null}};
+let sel=ss('sel')||TODAY;if(sel>TODAY)sel=TODAY;
+let wOff=+(ss('wOff')||0),mOff=+(ss('mOff')||0);
+const habits=()=>[...S.habits].sort((a,b)=>WHEN.indexOf(a.when)-WHEN.indexOf(b.when));
+const SD=['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
+const on=(h,k)=>h.since<=k&&(h.day==null||P(k).getDay()===h.day);
+const freq=h=>h.day==null?'':' · كل '+SD[h.day];
+const activeOn=k=>habits().filter(h=>on(h,k));
+const done=(k,id)=>(S.log[k]||[]).includes(id);
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+function streak(h){const w=h.day==null?1:7;let d=P(TODAY);if(w===7)d=add(d,-((d.getDay()-h.day+7)%7));if(!done(K(d),h.id))d=add(d,-w);let n=0;while(K(d)>=h.since&&done(K(d),h.id)){n++;d=add(d,-w)}return n}
+const wkStart=d=>add(d,-((d.getDay()+1)%7));
+function stats(from,to){let a=0,b=0;for(let d=P(from);K(d)<=to&&K(d)<=TODAY;d=add(d,1)){const k=K(d),hs=activeOn(k);b+=hs.length;a+=hs.filter(h=>done(k,h.id)).length}return{a,b,p:pct(a,b)}}
+const dLabel=k=>{const d=P(k);return(k===TODAY?'النهارده، ':k===K(add(P(TODAY),-1))?'إمبارح، ':DAYS[d.getDay()]+' ')+d.getDate()+' '+MON[d.getMonth()]};
+
+function rToday(){
+ ss('sel',sel);$('dTitle').textContent=dLabel(sel);$('dNext').disabled=sel>=TODAY;
+ const hs=activeOn(sel),n=hs.filter(h=>done(sel,h.id)).length,p=hs.length?n/hs.length:0,C=2*Math.PI*50;
+ $('ring').innerHTML=`<circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="12"/><circle cx="60" cy="60" r="50" fill="none" stroke="#e0a526" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 60 60)"/><text x="60" y="68" text-anchor="middle" fill="#fff" font-size="24" font-weight="700" font-family="Readex Pro,sans-serif">${Math.round(p*100)}%</text>`;
+ $('hNum').textContent=hs.length?`${n} من ${hs.length}`:'—';
+ $('hTxt').textContent=!hs.length?'مفيش مهام لليوم ده':n===hs.length?'خلصت كل حاجة، تسلم إيدك':n?'كمّل، فاضل '+(hs.length-n):'لسه ما بدأتش';
+ $('list').innerHTML=hs.length?hs.map(h=>{const on=done(sel,h.id),s=streak(h);return`<button class="item" role="checkbox" aria-checked="${on}" data-id="${esc(h.id)}"><span class="dot">${on?'✓':''}</span><span><span class="nm">${esc(h.name)}</span><small>${esc(h.when)}${freq(h)}</small></span><span class="st">${s?`<b>${s}</b>${h.day==null?'يوم':'أسبوع'} ورا بعض`:''}</span></button>`}).join(''):'<div class="empty">ضيف أول مهمة من "تعديل المهام" تحت</div>';
+ $('eList').innerHTML=habits().map(h=>`<div class="erow"><span>${esc(h.name)} <small>· ${esc(h.when)}${freq(h)}</small></span><button class="del" data-del="${esc(h.id)}">حذف</button></div>`).join('');
+}
+function rWeek(){
+ ss('wOff',wOff);const s=add(wkStart(P(TODAY)),wOff*7),e=add(s,6),ks=[...Array(7)].map((_,i)=>K(add(s,i)));
+ $('wTitle').textContent=`${s.getDate()} ${MON[s.getMonth()]} – ${e.getDate()} ${MON[e.getMonth()]}`;$('wNext').disabled=wOff>=0;
+ const cur=stats(ks[0],ks[6]),prev=stats(K(add(s,-7)),K(add(s,-1)));
+ const diff=cur.p-prev.p;
+ $('wSum').innerHTML=`<div><b>${cur.p}%</b><span>إنجاز الأسبوع (${cur.a} من ${cur.b})</span></div><div><b>${prev.b?(diff>0?'+':'')+diff+'%':'—'}</b><span>مقارنة بالأسبوع اللي قبله</span></div>`;
+ const hs=habits();
+ $('wTab').innerHTML=`<tr><th></th>${ks.map(k=>`<th class="${k===TODAY?'td':''}">${['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'][P(k).getDay()]}<br>${P(k).getDate()}</th>`).join('')}<th>%</th></tr>`+(hs.length?hs.map(h=>{let a=0,b=0;const cells=ks.map(k=>{if(k>TODAY)return'<td><i class="c fu"></i></td>';if(k<h.since)return'<td><i class="c na mute">–</i></td>';if(!on(h,k))return'<td><i class="c na"></i></td>';b++;const o=done(k,h.id);if(o)a++;return`<td><i class="c ${o?'on':''}" title="${o?'اتعملت':'ما اتعملتش'}"></i></td>`}).join('');return`<tr><td class="n">${esc(h.name)}</td>${cells}<td class="p">${b?pct(a,b)+'%':'—'}</td></tr>`}).join(''):'<tr><td colspan="9" class="mute">مفيش مهام لسه</td></tr>');
+}
+function rMonth(){
+ ss('mOff',mOff);const t=P(TODAY),f=new Date(t.getFullYear(),t.getMonth()+mOff,1),l=new Date(f.getFullYear(),f.getMonth()+1,0),fk=K(f),lk=K(l);
+ $('mTitle').textContent=MON[f.getMonth()]+' '+f.getFullYear();$('mNext').disabled=mOff>=0;
+ const st=stats(fk,lk);let full=0;
+ for(let d=f;K(d)<=lk&&K(d)<=TODAY;d=add(d,1)){const k=K(d),hs=activeOn(k);if(hs.length&&hs.every(h=>done(k,h.id)))full++}
+ $('mSum').innerHTML=`<div><b>${st.p}%</b><span>إنجاز الشهر (${st.a} من ${st.b})</span></div><div><b>${full}</b><span>يوم خلصت فيه كل حاجة</span></div>`;
+ let h='';['سبت','أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة'].forEach(x=>h+=`<div class="h">${x}</div>`);
+ for(let i=0;i<(f.getDay()+1)%7;i++)h+='<div></div>';
+ for(let d=f;K(d)<=lk;d=add(d,1)){const k=K(d),hs=activeOn(k),n=hs.filter(x=>done(k,x.id)).length,p=hs.length?n/hs.length:0;
+  const bg=k>TODAY||!p?'':`background:color-mix(in srgb,var(--g) ${Math.round(25+p*75)}%,var(--bg));color:${p>.5?'#fff':'inherit'}`;
+  h+=`<button data-day="${k}" class="${k>TODAY?'fu':''} ${k===TODAY?'td':''}" style="${bg}" aria-label="${d.getDate()}: ${n} من ${hs.length}" ${k>TODAY?'disabled':''}>${d.getDate()}</button>`}
+ $('cal').innerHTML=h;
+ $('bars').innerHTML=habits().map(x=>{let a=0,b=0;for(let d=f;K(d)<=lk&&K(d)<=TODAY;d=add(d,1)){const k=K(d);if(!on(x,k))continue;b++;if(done(k,x.id))a++}return`<div class="bar"><div class="t"><span>${esc(x.name)}</span><span>${a} من ${b} ${x.day==null?'يوم':'مرة'} · ${pct(a,b)}%</span></div><div class="tr"><i style="width:${pct(a,b)}%"></i></div></div>`}).join('')||'<span class="mute">مفيش مهام لسه</span>';
+}
+function view(){const v=['week','month'].includes(location.hash.slice(1))?location.hash.slice(1):'today';
+ document.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+ ['today','week','month'].forEach(x=>$('v-'+x).hidden=x!==v);({today:rToday,week:rWeek,month:rMonth})[v]()}
+
+let tmr;const status=t=>$('status').textContent=t;
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+function save(){S.ts=Date.now();try{localStorage.setItem('habits-state',JSON.stringify(S));status('اتحفظ')}catch(e){status('ما اتحفظش!')}clearTimeout(tmr);tmr=setTimeout(()=>status(''),1500)}
+function bkInfo(){let l=null;try{l=localStorage.getItem('habits-backup')}catch(e){}const d=l?Math.floor((Date.now()-+l)/864e5):null;
+ $('bkInfo').textContent=l==null?'لسه ما عملتش نسخة احتياطية. اعمل واحدة كل شهر تقريباً واحفظها في Files أو iCloud.':d===0?'آخر نسخة احتياطية: النهارده.':'آخر نسخة احتياطية من '+d+' يوم.';
+ if(l==null||d>30)$('bk').querySelector('summary').textContent='النسخة الاحتياطية (محتاجة تتعمل)'}
+$('bkSave').onclick=async()=>{const txt=JSON.stringify(S),name='habits-backup-'+TODAY+'.json';
+ try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]})}else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.append(a);a.click();a.remove()}
+  try{localStorage.setItem('habits-backup',String(Date.now()))}catch(e){}$('bkMsg').textContent='تمام، احفظ الملف في مكان آمن (Files أو iCloud Drive).';bkInfo()}catch(e){if(e&&e.name!=='AbortError')$('bkMsg').textContent='ما نفعش، جرّب تاني.'}};
+$('bkLoad').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.habits)||typeof d.log!=='object')throw 0;S=d;save();view();$('bkMsg').textContent='رجّعت النسخة الاحتياطية بنجاح.'}catch(x){$('bkMsg').textContent='الملف ده مش نسخة احتياطية سليمة.'}e.target.value=''};
+bkInfo();
+function edit(){save();view()}
+
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){location.hash=b.dataset.v==='today'?'today':b.dataset.v}});
+addEventListener('hashchange',view);
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;const id=b.dataset.id,a=S.log[sel]||[];S.log[sel]=a.includes(id)?a.filter(x=>x!==id):[...a,id];if(!S.log[sel].length)delete S.log[sel];edit()});
+$('dPrev').onclick=()=>{sel=K(add(P(sel),-1));rToday()};$('dNext').onclick=()=>{if(sel<TODAY){sel=K(add(P(sel),1));rToday()}};
+$('wPrev').onclick=()=>{wOff--;rWeek()};$('wNext').onclick=()=>{if(wOff<0){wOff++;rWeek()}};
+$('mPrev').onclick=()=>{mOff--;rMonth()};$('mNext').onclick=()=>{if(mOff<0){mOff++;rMonth()}};
+$('cal').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b||b.disabled)return;sel=b.dataset.day;location.hash='today';view()});
+$('eList').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='متأكد؟';return}S.habits=S.habits.filter(h=>h.id!==b.dataset.del);edit()});
+$('aWhen').innerHTML=WHEN.map(w=>`<option>${w}</option>`).join('');
+$('aFreq').innerHTML='<option value="">كل يوم</option>'+[6,0,1,2,3,4,5].map(i=>`<option value="${i}">أسبوعي: كل ${SD[i]}</option>`).join('');
+$('addF').addEventListener('submit',e=>{e.preventDefault();const n=$('aName').value.trim();if(!n)return;const fv=$('aFreq').value,nh={id:'h'+Date.now().toString(36),name:n,when:$('aWhen').value,since:sel<TODAY?sel:TODAY};if(fv!=='')nh.day=+fv;S.habits.push(nh);$('aName').value='';edit()});
+view();
+}</script>
+</body>
+</html>
