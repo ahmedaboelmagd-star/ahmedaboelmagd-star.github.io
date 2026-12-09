@@ -45,7 +45,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--acc);outline-offset
 .empty{padding:24px;text-align:center;border:1.5px dashed var(--line);border-radius:16px;color:var(--mute)}
 </style>
 <div class="wrap">
- <div class="top"><h1>مهامي اليومية</h1><span id="status" class="mute"></span></div>
+ <div class="top"><h1>مهامي اليومية</h1><span style="display:flex;align-items:center;gap:10px"><span id="status" class="mute"></span><button class="gear" id="gear">تعديل</button></span></div>
  <div class="tabs" role="tablist">
   <button role="tab" data-v="today">اليوم</button><button role="tab" data-v="week">الأسبوع</button><button role="tab" data-v="month">الشهر</button>
  </div>
@@ -55,7 +55,9 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--acc);outline-offset
   <div class="list" id="list"></div>
 <style>
 .edit{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 16px}
-.edit summary{min-height:48px;display:flex;align-items:center;font-weight:500;cursor:pointer}
+.edit h3{font-size:17px;padding:14px 0 10px}.edit{margin-top:0;margin-bottom:14px}
+.gear{border:1px solid var(--line);background:var(--card);border-radius:22px;min-height:44px;padding:0 14px;font-size:14px;position:relative}
+.gear.due::after{content:"";position:absolute;top:6px;inset-inline-end:6px;width:9px;height:9px;border-radius:50%;background:var(--acc)}
 .erow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .erow span{flex:1}.erow small{color:var(--mute)}
 .del{border:1px solid var(--line);background:none;border-radius:10px;min-height:40px;padding:0 12px;font-size:14px}
@@ -65,11 +67,14 @@ form input{flex:2 1 180px}form select{flex:1 1 110px}
 form input,form select{min-height:46px;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg)}
 .btn{min-height:46px;border:0;border-radius:12px;background:var(--g);color:#fff;padding:0 18px;font-weight:700}
 </style>
-  <details class="edit"><summary>تعديل المهام (إضافة أو حذف)</summary><div id="eList"></div>
+ </section>
+<section id="v-edit" hidden>
+  <div class="nav"><button id="eBack" aria-label="رجوع">›</button><h2>تعديل</h2><span style="width:44px"></span></div>
+  <div class="edit"><h3>المهام</h3><div id="eList"></div>
    <form id="addF"><input id="aName" placeholder="مثلاً: ورد قرآن، شرب مية، رياضة…" required maxlength="60" aria-label="اسم المهمة">
-   <select id="aWhen" aria-label="الوقت"></select><select id="aFreq" aria-label="بتتكرر إمتى"></select><button class="btn">إضافة</button></form></details>
-  <details class="edit" id="bk"><summary>النسخة الاحتياطية</summary><p class="mute" style="margin:0 0 10px;font-size:14px" id="bkInfo"></p>
-   <div style="display:flex;gap:8px;flex-wrap:wrap;padding-bottom:14px"><button class="btn" id="bkSave">حفظ نسخة احتياطية</button><label class="del" style="display:inline-flex;align-items:center;min-height:46px;cursor:pointer">استرجاع نسخة<input type="file" id="bkLoad" accept=".json,application/json" hidden></label></div><p class="mute" style="margin:0 0 14px;font-size:13px" id="bkMsg"></p></details>
+   <select id="aWhen" aria-label="الوقت"></select><select id="aFreq" aria-label="بتتكرر إمتى"></select><button class="btn">إضافة</button></form></div>
+  <div class="edit" id="bk"><h3>النسخة الاحتياطية</h3><p class="mute" style="margin:0 0 10px;font-size:14px" id="bkInfo"></p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;padding-bottom:14px"><button class="btn" id="bkSave">حفظ نسخة احتياطية</button><label class="del" style="display:inline-flex;align-items:center;min-height:46px;cursor:pointer">استرجاع نسخة<input type="file" id="bkLoad" accept=".json,application/json" hidden></label></div><p class="mute" style="margin:0 0 14px;font-size:13px" id="bkMsg"></p></div>
  </section>
 <style>
 .sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
@@ -177,16 +182,16 @@ function rMonth(){
  $('cal').innerHTML=h;
  $('bars').innerHTML=habits().map(x=>{let a=0,b=0;for(let d=f;K(d)<=lk&&K(d)<=TODAY;d=add(d,1)){const k=K(d);if(!on(x,k))continue;b++;if(done(k,x.id))a++}return`<div class="bar"><div class="t"><span>${esc(x.name)}</span><span>${a} من ${b} ${x.day==null?'يوم':'مرة'} · ${pct(a,b)}%</span></div><div class="tr"><i style="width:${pct(a,b)}%"></i></div></div>`}).join('')||'<span class="mute">مفيش مهام لسه</span>';
 }
-function view(){const v=['week','month'].includes(location.hash.slice(1))?location.hash.slice(1):'today';
+function view(){const v=['week','month','edit'].includes(location.hash.slice(1))?location.hash.slice(1):'today';
  document.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
- ['today','week','month'].forEach(x=>$('v-'+x).hidden=x!==v);({today:rToday,week:rWeek,month:rMonth})[v]()}
+ ['today','week','month','edit'].forEach(x=>$('v-'+x).hidden=x!==v);$('gear').hidden=v==='edit';({today:rToday,week:rWeek,month:rMonth,edit:rToday})[v]()}
 
 let tmr;const status=t=>$('status').textContent=t;
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 function save(){S.ts=Date.now();try{localStorage.setItem('habits-state',JSON.stringify(S));status('اتحفظ')}catch(e){status('ما اتحفظش!')}clearTimeout(tmr);tmr=setTimeout(()=>status(''),1500)}
 function bkInfo(){let l=null;try{l=localStorage.getItem('habits-backup')}catch(e){}const d=l?Math.floor((Date.now()-+l)/864e5):null;
  $('bkInfo').textContent=l==null?'لسه ما عملتش نسخة احتياطية. اعمل واحدة كل شهر تقريباً واحفظها في Files أو iCloud.':d===0?'آخر نسخة احتياطية: النهارده.':'آخر نسخة احتياطية من '+d+' يوم.';
- if(l==null||d>30)$('bk').querySelector('summary').textContent='النسخة الاحتياطية (محتاجة تتعمل)'}
+ $('gear').classList.toggle('due',l==null||d>30)}
 $('bkSave').onclick=async()=>{const txt=JSON.stringify(S),name='habits-backup-'+TODAY+'.json';
  try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]})}else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.append(a);a.click();a.remove()}
   try{localStorage.setItem('habits-backup',String(Date.now()))}catch(e){}$('bkMsg').textContent='تمام، احفظ الملف في مكان آمن (Files أو iCloud Drive).';bkInfo()}catch(e){if(e&&e.name!=='AbortError')$('bkMsg').textContent='ما نفعش، جرّب تاني.'}};
@@ -201,6 +206,7 @@ $('dPrev').onclick=()=>{sel=K(add(P(sel),-1));rToday()};$('dNext').onclick=()=>{
 $('wPrev').onclick=()=>{wOff--;rWeek()};$('wNext').onclick=()=>{if(wOff<0){wOff++;rWeek()}};
 $('mPrev').onclick=()=>{mOff--;rMonth()};$('mNext').onclick=()=>{if(mOff<0){mOff++;rMonth()}};
 $('cal').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b||b.disabled)return;sel=b.dataset.day;location.hash='today';view()});
+$('gear').onclick=()=>{location.hash='edit'};$('eBack').onclick=()=>{location.hash='today'};
 $('eList').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='متأكد؟';return}S.habits=S.habits.filter(h=>h.id!==b.dataset.del);edit()});
 $('aWhen').innerHTML=WHEN.map(w=>`<option>${w}</option>`).join('');
 $('aFreq').innerHTML='<option value="">كل يوم</option>'+[6,0,1,2,3,4,5].map(i=>`<option value="${i}">أسبوعي: كل ${SD[i]}</option>`).join('');
